@@ -24,9 +24,9 @@ jobs:
       - name: Projeyi Derle
         run: mvn compile
 
-      - name: Playwright Tarayıcılarını ve Linux Bağımlılıklarını Kur
+      - name: Playwright Tarayıcı Bağımlılıklarını Kur (Root İzniyle)
         run: |
-          mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install-deps chromium"
+          sudo mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install-deps chromium"
           mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install chromium"
 
       - name: Testleri Koştur (JUnit & Playwright)
