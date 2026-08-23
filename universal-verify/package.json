@@ -1,0 +1,16 @@
+{
+  "name": "universal-verify-cli",
+  "version": "1.0.0",
+  "description": "Evrensel Çoklu Dil Otonom Test ve Doğrulama Motoru (React Native, Flutter, Java, Python, Node)",
+  "main": "index.js",
+  "bin": {
+    "universal-verify": "./cli.js",
+    "uverify": "./cli.js"
+  },
+  "scripts": {
+    "start": "node cli.js"
+  },
+  "keywords": ["ci", "autonomous", "testing", "react-native", "flutter", "java", "maven", "python"],
+  "author": "Ahmet Selahattin",
+  "license": "MIT"
+}
