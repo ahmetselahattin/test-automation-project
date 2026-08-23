@@ -21,10 +21,13 @@ jobs:
           java-version: '21'
           cache: 'maven'
 
-      - name: Playwright ve Bağımlılıklarını Kur
+      - name: Projeyi Derle
+        run: mvn compile
+
+      - name: Playwright Tarayıcılarını ve Linux Bağımlılıklarını Kur
         run: |
-          mvn compile
-          mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install --with-deps"
+          mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install-deps chromium"
+          mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install chromium"
 
       - name: Testleri Koştur (JUnit & Playwright)
         run: mvn test
