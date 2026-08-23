@@ -1,0 +1,37 @@
+name: Java Test Automation (JUnit & Playwright)
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Kodu Repodan Çek
+        uses: actions/checkout@v4
+
+      - name: Java JDK 21 Kur
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+          cache: 'maven'
+
+      - name: Playwright ve Bağımlılıklarını Kur
+        run: |
+          mvn compile
+          mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install --with-deps"
+
+      - name: Testleri Koştur (JUnit & Playwright)
+        run: mvn test
+
+      - name: Test Raporlarını Yükle
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-test-reports
+          path: target/surefire-reports/
