@@ -9,25 +9,13 @@ on:
 jobs:
   test:
     runs-on: ubuntu-latest
+    # Tüm tarayıcıları ve kütüphaneleri hazır içeren resmi konteyner
+    container:
+      image: mcr.microsoft.com/playwright/java:v1.44.0-jammy
 
     steps:
       - name: Kodu Repodan Çek
         uses: actions/checkout@v4
-
-      - name: Java JDK 21 Kur
-        uses: actions/setup-java@v4
-        with:
-          distribution: 'temurin'
-          java-version: '21'
-          cache: 'maven'
-
-      - name: Projeyi Derle
-        run: mvn compile
-
-      - name: Playwright Tarayıcı Bağımlılıklarını Kur (Root İzniyle)
-        run: |
-          sudo mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install-deps chromium"
-          mvn exec:java -e -D exec.mainClass=com.microsoft.playwright.CLI -D exec.args="install chromium"
 
       - name: Testleri Koştur (JUnit & Playwright)
         run: mvn test
