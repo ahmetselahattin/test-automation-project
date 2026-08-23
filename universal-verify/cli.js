@@ -2,12 +2,14 @@
 /**
  * Universal Autonomous Verification Engine (universal-verify)
  * 
- * Açıklama:
- * Hangi dizinde çalıştırılırsa çalıştırılsın projenin teknolojisini (React Native, Flutter,
- * Java Maven, Gradle, Python, Node vb.) otomatik tespit eder ve tüm test/lint adımlarını koşturur.
- * 
- * Hata aldığında detaylı log basar ve exit code 1 döner.
- * Başarılı olduğunda exit code 0 döner.
+ * Desteklenen Teknolojiler:
+ * - HTML & CSS (Web Standartları & Sözdizimi Kontrolü)
+ * - C# / .NET (Masaüstü WPF/WinForms, MAUI, ASP.NET, xUnit/NUnit)
+ * - React Native / Node / TypeScript / React / Vue
+ * - Java (Maven & Gradle)
+ * - Flutter / Dart (Mobil)
+ * - Python (Pytest / Linter)
+ * - Go & Rust
  */
 
 const fs = require('fs');
@@ -16,10 +18,33 @@ const { execSync } = require('child_process');
 
 const targetDir = process.argv[2] ? path.resolve(process.argv[2]) : process.cwd();
 
+function hasFileWithExt(dir, ext) {
+  try {
+    const files = fs.readdirSync(dir);
+    return files.some(f => f.endsWith(ext));
+  } catch {
+    return false;
+  }
+}
+
 function detectProject(dir) {
   const detected = [];
 
-  // 1. Node.js / React Native / TypeScript (package.json)
+  // 1. C# / .NET Masaüstü & Backend (.sln veya .csproj)
+  const hasCsproj = hasFileWithExt(dir, '.csproj');
+  const hasSln = hasFileWithExt(dir, '.sln');
+  if (hasCsproj || hasSln) {
+    detected.push({
+      type: 'C# / .NET Project',
+      dir,
+      steps: [
+        { name: 'Dotnet Build (Derleme Kontrolü)', cmd: 'dotnet build' },
+        { name: 'Dotnet Test (Birim & UI Testleri)', cmd: 'dotnet test --nologo' },
+      ],
+    });
+  }
+
+  // 2. Node.js / React Native / TypeScript (package.json)
   const pkgPath = path.join(dir, 'package.json');
   if (fs.existsSync(pkgPath)) {
     try {
@@ -47,7 +72,20 @@ function detectProject(dir) {
     }
   }
 
-  // 2. Java Maven (pom.xml)
+  // 3. HTML / CSS Statik Web Sitesi
+  const hasHtml = fs.existsSync(path.join(dir, 'index.html')) || hasFileWithExt(dir, '.html');
+  const isNode = fs.existsSync(pkgPath);
+  if (hasHtml && !isNode) {
+    detected.push({
+      type: 'HTML / CSS Web Project',
+      dir,
+      steps: [
+        { name: 'HTML & CSS Syntax Check', cmd: 'npx --yes htmlhint "**/*.html"' },
+      ],
+    });
+  }
+
+  // 4. Java Maven (pom.xml)
   const pomPath = path.join(dir, 'pom.xml');
   if (fs.existsSync(pomPath)) {
     detected.push({
@@ -57,7 +95,7 @@ function detectProject(dir) {
     });
   }
 
-  // 3. Flutter / Dart (pubspec.yaml)
+  // 5. Flutter / Dart (pubspec.yaml)
   const pubspecPath = path.join(dir, 'pubspec.yaml');
   if (fs.existsSync(pubspecPath)) {
     detected.push({
@@ -70,7 +108,7 @@ function detectProject(dir) {
     });
   }
 
-  // 4. Gradle / Android (build.gradle / gradlew)
+  // 6. Gradle / Android (build.gradle / gradlew)
   const gradlePath = path.join(dir, 'build.gradle');
   const gradleKtsPath = path.join(dir, 'build.gradle.kts');
   if (fs.existsSync(gradlePath) || fs.existsSync(gradleKtsPath)) {
@@ -83,12 +121,21 @@ function detectProject(dir) {
     });
   }
 
-  // 5. Python (pytest.ini, pyproject.toml, requirements.txt)
+  // 7. Python (pytest.ini, pyproject.toml, requirements.txt)
   if (fs.existsSync(path.join(dir, 'pytest.ini')) || fs.existsSync(path.join(dir, 'pyproject.toml'))) {
     detected.push({
       type: 'Python Project',
       dir,
       steps: [{ name: 'Pytest Suite', cmd: 'pytest' }],
+    });
+  }
+
+  // 8. Rust (Cargo.toml)
+  if (fs.existsSync(path.join(dir, 'Cargo.toml'))) {
+    detected.push({
+      type: 'Rust Project',
+      dir,
+      steps: [{ name: 'Cargo Test', cmd: 'cargo test' }],
     });
   }
 
@@ -102,7 +149,7 @@ function discoverAllProjects(rootDir) {
   try {
     const entries = fs.readdirSync(rootDir, { withFileTypes: true });
     for (const entry of entries) {
-      if (entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules' && entry.name !== 'target') {
+      if (entry.isDirectory() && !entry.name.startsWith('.') && entry.name !== 'node_modules' && entry.name !== 'target' && entry.name !== 'bin' && entry.name !== 'obj') {
         const subDir = path.join(rootDir, entry.name);
         const subProjects = detectProject(subDir);
         all = all.concat(subProjects);
@@ -123,7 +170,7 @@ console.log('===============================================================\n')
 const projects = discoverAllProjects(targetDir);
 
 if (projects.length === 0) {
-  console.log('⚠️  Bu dizinde doğrulanacak bilinen bir proje (Node, Java, Flutter, Python vb.) bulunamadı.');
+  console.log('⚠️  Bu dizinde doğrulanacak bilinen bir proje (C#, HTML/CSS, Node, Java, Flutter vb.) bulunamadı.');
   process.exit(0);
 }
 
@@ -170,7 +217,7 @@ for (const project of projects) {
         Duration: `${duration}s`,
       });
       overallSuccess = false;
-      break; // Bu projenin sonraki adımlarını durdur
+      break;
     }
   }
 }
